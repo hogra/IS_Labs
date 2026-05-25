@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Издержки организации</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container mt-5">
+        <a href="{% url 'home' %}" class="btn btn-secondary mb-3">← Назад</a>
+        <h2>Отчет: Издержки организации</h2>
+
+        <form method="get" class="row g-3 mb-4">
+            <div class="col-auto">{{ form.start_date }}</div>
+            <div class="col-auto">{{ form.end_date }}</div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary">Сформировать</button></div>
+        </form>
+
+        {% if report_data %}
+            <h5>Издержки за период</h5>
+            <table class="table table-bordered table-striped bg-white">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Статья издержек</th>
+                        <th class="text-end">Сумма (руб.)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report_data %}
+                    <tr>
+                        <td>{{ row.category__name }}</td>
+                        <td class="text-end">{{ row.total_amount }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-secondary fw-bold">
+                    <tr>
+                        <td>ИТОГО:</td>
+                        <td class="text-end">{{ grand_total }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        {% elif request.GET %}
+            <div class="alert alert-info">За выбранный период издержек не найдено.</div>
+        {% endif %}
+    </div>
+</body>
+</html>
