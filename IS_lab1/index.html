@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>АРМ Оператора</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#">АРМ Оператора Продаж</a>
+        <div class="d-flex">
+            <button class="btn btn-outline-light fw-bold" id="btnOpenWarehouse">Склад</button>
+            <!-- Отчет -->
+            <button class="btn btn-outline-warning fw-bold ms-2" id="btnOpenReport">Отчет по заказам</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container mb-5">
+    <!-- ПОИСК КЛИЕНТА -->
+    <div id="step1">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow-sm mb-4 border-primary">
+                    <div class="card-body">
+                        <label for="clientSearch" class="form-label fw-bold">1. Поиск клиента по имени</label>
+                        <input type="text" id="clientSearch" class="form-control form-control-lg"
+                               placeholder="Начните вводить ФИО (например: Иванов)..." autofocus autocomplete="off">
+                        <div id="searchStatus" class="form-text text-muted mt-2">Введите имя для начала поиска.</div>
+                    </div>
+                </div>
+
+                <div class="card shadow" id="clientDataCard" style="display: none;">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0" id="dispName">Данные клиента</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label text-muted mb-0">Общий счет (покупки)</label>
+                                <div class="readonly-value" id="dispTotalPurchases">0.00 руб.</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label text-muted mb-0">Текущий счет (баланс)</label>
+                                <div class="readonly-value text-primary" id="dispCurrentBalance">0.00 руб.</div>
+                            </div>
+                            <hr class="my-3">
+                            <div class="col-sm-4">
+                                <label class="form-label text-muted mb-0">Лимит кредита</label>
+                                <div class="readonly-value" id="dispCreditLimit">0.00 руб.</div>
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label text-muted mb-0">Текущий долг</label>
+                                <div class="readonly-value" id="dispCurrentDebt">0.00 руб.</div>
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label text-muted mb-0">Остаток кредита</label>
+                                <div class="readonly-value" id="dispRemainingCredit">0.00 руб.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between align-items-center">
+                        <button class="btn btn-primary btn-lg ms-auto" id="btnNextAction" disabled>Перейти к операциям ➔</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- БАЗА ТОВАРОВ И КОРЗИНА -->
+    <div id="step2" style="display: none;">
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm border-success mb-3">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 id="activeClientName" class="fw-bold mb-0">Имя</h6>
+                            <button class="btn btn-outline-secondary btn-sm" id="btnChangeClient">Сменить</button>
+                        </div>
+                        <div class="small">
+                            <span class="text-muted">Текущий счет:</span> <strong id="activeClientBal">0.00</strong><br>
+                            <span class="text-muted">Остаток кредита:</span> <strong id="activeClientCred">0.00</strong><br>
+                            <span class="text-muted">Долг:</span> <strong id="activeClientDebt">0.00</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-info cart-card">
+                    <div class="card-header bg-info text-white fw-bold">Операция и Корзина</div>
+                    <div class="card-body p-2 bg-light border-bottom">
+                        <label class="form-label small fw-bold mb-1">Вид продажи/операции:</label>
+                        <select id="transactionType" class="form-select form-select-sm mb-2 fw-bold">
+                            <option value="cash">Наличный расчет</option>
+                            <option value="cashless">Безналичный расчет</option>
+                            <option value="credit" selected>Кредит</option>
+                            <option value="barter">Бартер (Обмен)</option>
+                            <option value="offset">Взаимозачет (Возврат)</option>
+                        </select>
+                    </div>
+
+                    <div id="outboundSection" class="p-2">
+                        <h6 class="text-danger fw-bold small mb-1 border-bottom pb-1">К ВЫДАЧЕ КЛИЕНТУ:</h6>
+                        <div id="cartOutBody" class="cart-scroll-area"></div>
+                        <div class="d-flex justify-content-between fw-bold small mt-1">
+                            <span>Сумма выдачи:</span><span id="cartOutTotal" class="text-danger">0.00 руб.</span>
+                        </div>
+                    </div>
+
+                    <div id="inboundSection" class="p-2 bg-light border-top" style="display:none;">
+                        <h6 class="text-success fw-bold small mb-1 border-bottom pb-1">ПРИЕМ ОТ КЛИЕНТА:</h6>
+                        <div id="cartInBody" class="cart-scroll-area"></div>
+                        <div class="d-flex justify-content-between fw-bold small mt-1">
+                            <span>Сумма приема:</span><span id="cartInTotal" class="text-success">0.00 руб.</span>
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-white p-2 text-center">
+                        <div id="cartWarning" class="alert alert-danger p-1 small mb-2" style="display: none;"></div>
+                        <button class="btn btn-primary w-100 fw-bold" id="btnCheckout" disabled>Оформить операцию</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0">2. Каталог товаров</h5>
+                    </div>
+                    <div class="card-body">
+                        <input type="text" id="productSearch" class="form-control mb-3" placeholder="Поиск товара..." autocomplete="off">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle border">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Наименование</th>
+                                        <th>Цена</th>
+                                        <th>Остаток</th>
+                                        <th style="width: 100px;">Кол-во</th>
+                                        <th>Сумма</th>
+                                        <th class="text-end">Действие</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="productsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- СКЛАД -->
+<div class="modal fade" id="warehouseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">База товаров (Склад)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <table class="table table-striped table-hover align-middle border">
+                    <thead class="table-light">
+                        <tr><th>ID</th><th>Наименование</th><th>Цена</th><th>Остаток</th></tr>
+                    </thead>
+                    <tbody id="warehouseTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ОТЧЕТ ПО ЗАКАЗАМ КЛИЕНТОВ -->
+<div class="modal fade" id="reportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold">Отчет: Общая сумма купленных товаров по заказам</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>№ Заказа</th>
+                                <th>ФИО Клиента</th>
+                                <th>Дата операции</th>
+                                <th>Кол-во позиций</th>
+                                <th>Вычисляемая сумма (Итого)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer d-flex justify-content-between">
+                <button class="btn btn-outline-secondary" onclick="window.print()">🖨Печать отчета</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/scripts.js"></script>
+</body>
+</html>

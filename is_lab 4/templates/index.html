@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Учет персонала</title>
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-indigo-600 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">Система "Персонал"</h1>
+            <div class="space-x-4 flex items-center">
+                <span class="text-indigo-100">Роль: <strong class="text-white">{{ role }}</strong></span>
+                {% if role == 'guest' %}
+                    <a href="{% url 'login' %}" class="bg-white text-indigo-600 px-4 py-1 rounded font-medium hover:bg-gray-100 transition">Вход</a>
+                {% else %}
+                    <a href="{% url 'logout' %}" class="text-indigo-100 hover:text-white underline">Выйти</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto mt-8 p-4">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h2 class="text-2xl font-semibold text-gray-800">Список работников</h2>
+                {% if role == 'director' %}
+                <button onclick="openModal()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg transition shadow-md">
+                    + Добавить
+                </button>
+                {% endif %}
+            </div>
+
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 text-gray-500 uppercase text-xs font-bold">
+                    <tr>
+                        <th class="px-6 py-3">ФИО</th>
+                        <th class="px-6 py-3">Должность</th>
+                        <th class="px-6 py-3">Рабочий тел.</th>
+                        {% if role != 'guest' %}
+                            <th class="px-6 py-3">Личный тел.</th>
+                            <th class="px-6 py-3">Адрес</th>
+                        {% endif %}
+                        {% if role == 'director' or role == 'deputy' %}
+                            <th class="px-6 py-3 text-center">Действия</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for emp in employees %}
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-gray-900">{{ emp.last_name }}</div>
+                            <div class="text-sm text-gray-500">{{ emp.first_name }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-gray-600">{{ emp.position }}</td>
+                        <td class="px-6 py-4 font-mono text-blue-600">{{ emp.work_phone }}</td>
+                        {% if role != 'guest' %}
+                            <td class="px-6 py-4 text-gray-600">{{ emp.personal_phone }}</td>
+                            <td class="px-6 py-4 text-gray-500 text-sm">{{ emp.address }}</td>
+                        {% endif %}
+                        {% if role == 'director' or role == 'deputy' %}
+                        <td class="px-6 py-4 text-center space-x-2">
+                            <button onclick="editEmployee('{{ emp.id }}', '{{ emp.last_name }}', '{{ emp.first_name }}', '{{ emp.position }}', '{{ emp.address }}', '{{ emp.personal_phone }}', '{{ emp.work_phone }}')" class="text-indigo-600 hover:underline">Правка</button>
+                            {% if role == 'director' %}
+                            <form action="{% url 'delete' emp.id %}" method="POST" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="text-red-500 hover:underline ml-2" onclick="return confirm('Удалить?')">Удалить</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    {% if role == 'director' or role == 'deputy' %}
+    <div id="modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl w-full max-w-md p-8 shadow-2xl">
+            <h3 id="modalTitle" class="text-xl font-bold mb-6">Сотрудник</h3>
+            <form action="{% url 'save' %}" method="POST" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="id" id="f-id">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" name="last_name" id="f-last" placeholder="Фамилия" required class="border p-2 rounded">
+                    <input type="text" name="first_name" id="f-first" placeholder="Имя Отчество" required class="border p-2 rounded">
+                </div>
+                <input type="text" name="position" id="f-pos" placeholder="Должность" required class="w-full border p-2 rounded">
+                <input type="text" name="address" id="f-addr" placeholder="Адрес" required class="w-full border p-2 rounded">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" name="work_phone" id="f-work" placeholder="Раб. телефон" required class="border p-2 rounded">
+                    <input type="text" name="personal_phone" id="f-pers" placeholder="Личный телефон" required class="border p-2 rounded">
+                </div>
+                <div class="flex justify-end pt-4 space-x-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 text-gray-500 hover:bg-gray-100 rounded">Отмена</button>
+                    <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

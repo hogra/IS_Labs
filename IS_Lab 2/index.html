@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Защита Лаб №2 - АРМ</title><!-- Подключение внешнего файла стилей --><style>/* В режиме быстрой отладки без настройки статики Djangoвставляем содержимое style.css сюда или используемстандартный тег link, если настроен STATIC_URL */{% include "style.css" %}</style></head><body><h1>АРМ Специалиста (Лабораторная №2)</h1><!-- Система уведомлений -->
+{% if is_alarm %}
+    <div class="alert alarm">
+        КРИТИЧЕСКАЯ ТРЕВОГА: Значение {{ current }} вне нормы ({{ limits_str }})!
+        <audio autoplay><source src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+    </div>
+{% elif is_warning %}
+    <div class="alert warning">
+        ПРЕДУПРЕЖДЕНИЕ: Резкий скачок на >{{ n2 }}% (Пред: {{ prev }})
+        <audio autoplay><source src="https://actions.google.com/sounds/v1/alarms/bugle_tune.ogg"></audio>
+    </div>
+{% else %}
+    <div class="alert normal">Состояние системы стабильно</div>
+{% endif %}
+
+<!-- Форма ввода данных -->
+<div class="card">
+    <h3>Ввод данных для демонстрации</h3>
+    <form method="get" class="controls">
+        <div>
+            <label>Новое значение (0-100):</label><br>
+            <input type="number" name="new_val" placeholder="Напр. 90">
+        </div>
+        <button type="submit">Добавить в историю</button>
+        <a href="/" style="font-size: 0.8em; color: gray; margin-left: 10px;">Сбросить</a>
+    </form>
+</div>
+
+<div class="flex-row">
+    <!-- График мониторинга -->
+    <div class="card" style="flex: 1; min-width: 400px;">
+        <h3>Мониторинг (Текущее: {{ current }})</h3>
+        <img src="data:image/png;base64,{{ plot_history }}" alt="График истории">
+        <p>История: {{ history|join:", " }}</p>
+    </div>
+
+    <!-- Настройка фильтрации -->
+    <div class="card" style="flex: 1; min-width: 400px;">
+        <h3>Настройка выборки</h3>
+        <form method="get" class="controls">
+            <select name="method">
+                <option value="greater" {% if method == 'greater' %}selected{% endif %}>Больше чем</option>
+                <option value="less" {% if method == 'less' %}selected{% endif %}>Меньше чем</option>
+                <option value="multiple" {% if method == 'multiple' %}selected{% endif %}>Кратно</option>
+            </select>
+            <input type="number" name="value" value="{{ val_filter }}">
+            <button type="submit">Применить фильтр</button>
+        </form>
+        <img src="data:image/png;base64,{{ plot_selection }}" alt="График выборки">
+    </div>
+</div>
+
+<!-- Диаграмма -->
+<div class="card">
+    <h3>Статистическая диаграмма выборки</h3>
+    <img src="data:image/png;base64,{{ plot_bar }}" alt="Диаграмма">
+</div>
+</body></html>
