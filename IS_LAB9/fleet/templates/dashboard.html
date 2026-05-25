@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Учет автотранспорта — Django Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+        {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <div class="p-4 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border-l-4 border-emerald-500{% else %}bg-rose-50 text-rose-800 border-l-4 border-rose-500{% endif %}">
+                <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}"></i>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm">
+
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 uppercase font-bold tracking-wider">Всего пробег</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1">{{ total_mileage|floatformat:1 }} км</h3>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-lg text-blue-600"><i class="fa-solid fa-road text-xl"></i></div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 uppercase font-bold tracking-wider">Израсходовано ГСМ</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1">{{ total_fuel|floatformat:1 }} л</h3>
+                </div>
+                <div class="bg-amber-50 p-3 rounded-lg text-amber-600"><i class="fa-solid fa-gas-pump text-xl"></i></div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 uppercase font-bold tracking-wider">Экологический след</p>
+                    <h3 class="text-2xl font-bold text-emerald-700 mt-1">{{ total_co2|floatformat:1 }} кг CO₂</h3>
+                </div>
+                <div class="bg-emerald-50 p-3 rounded-lg text-emerald-600"><i class="fa-solid fa-leaf text-xl"></i></div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 uppercase font-bold tracking-wider">Путевые листы</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1">{{ total_waybills }} шт</h3>
+                </div>
+                <div class="bg-indigo-50 p-3 rounded-lg text-indigo-600"><i class="fa-solid fa-file-invoice text-xl"></i></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex flex-col h-[350px]">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm md:text-base">
+                        <i class="fa-solid fa-user-tie mr-2 text-indigo-600"></i>Пробег по водителям (км)
+                    </h3>
+                    <span class="text-[10px] bg-red-50 text-red-600 px-2 py-1 rounded font-bold">Красная линия: средний пробег</span>
+                </div>
+                <div class="relative flex-grow h-0">
+                    <canvas id="chartDrivers"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex flex-col h-[350px]">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm md:text-base">
+                        <i class="fa-solid fa-car mr-2 text-indigo-600"></i>Расход топлива авто (л)
+                    </h3>
+                    <span class="text-[10px] bg-red-50 text-red-600 px-2 py-1 rounded font-bold">Красная линия: средний расход</span>
+                </div>
+                <div class="relative flex-grow h-0">
+                    <canvas id="chartCars"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">
+                                <i class="fa-solid fa-file-signature text-indigo-600 mr-2"></i>Реестр путевых листов
+                            </h3>
+                            <p class="text-xs text-slate-500">Документы с автоматическим расчетом показателей</p>
+                        </div>
+                        <button onclick="toggleModal('modal-waybill', true)" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Выписать путевой лист
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-100 text-xs font-bold uppercase text-slate-400">
+                                    <th class="py-3 px-4">Код ПЛ</th>
+                                    <th class="py-3 px-4">Водитель / Автомобиль</th>
+                                    <th class="py-3 px-4">Выезд / Заезд</th>
+                                    <th class="py-3 px-4 text-right">Показания одометра</th>
+                                    <th class="py-3 px-4 text-right text-indigo-600">Пробег (км)</th>
+                                    <th class="py-3 px-4 text-right text-amber-600">Расход (л)</th>
+                                    <th class="py-3 px-4 text-center">Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm divide-y divide-slate-100">
+                                {% for wb in waybills %}
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="py-3 px-4 font-mono text-xs text-slate-400">#{{ wb.id }}</td>
+                                    <td class="py-3 px-4">
+                                        <div class="font-semibold text-slate-800">{{ wb.driver.employee.fullname }}</div>
+                                        <div class="text-xs text-indigo-600">{{ wb.driver.automobile.brand }} ({{ wb.driver.automobile.license_plate }})</div>
+                                    </td>
+                                    <td class="py-3 px-4 text-xs text-slate-500">
+                                        <div>Выезд: {{ wb.departure_time|date:"d.m.Y H:i" }}</div>
+                                        <div>Заезд: {{ wb.arrival_time|date:"d.m.Y H:i" }}</div>
+                                    </td>
+                                    <td class="py-3 px-4 text-right font-mono text-xs text-slate-500">
+                                        {{ wb.initial_mileage }} &rarr; {{ wb.final_mileage }}
+                                    </td>
+                                    <td class="py-3 px-4 text-right font-semibold text-indigo-700 font-mono">{{ wb.mileage|floatformat:1 }}</td>
+                                    <td class="py-3 px-4 text-right font-semibold text-amber-700 font-mono">{{ wb.fuel_consumption|floatformat:1 }} л</td>
+                                    <td class="py-3 px-4 text-center">
+                                        <a href="{% url 'delete_waybill' wb.id %}" class="text-rose-500 hover:text-rose-700 transition" title="Удалить">
+                                            <i class="fa-regular fa-trash-can"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-8 text-slate-400">Нет выписанных путевых листов</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-id-card text-indigo-600 mr-2"></i>Справочник «Водители»</h3>
+                        </div>
+                        <button onclick="toggleModal('modal-driver', true)" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded font-semibold">Добавить</button>
+                    </div>
+                    <ul class="divide-y divide-slate-100 max-h-[220px] overflow-y-auto">
+                        {% for drv in drivers %}
+                        <li class="py-2.5 flex justify-between items-center text-xs">
+                            <div>
+                                <span class="font-semibold text-slate-800 block">{{ drv.employee.fullname }}</span>
+                                <span class="text-[10px] text-indigo-600">Закреплен: {{ drv.automobile.brand }}</span>
+                            </div>
+                            <a href="{% url 'delete_driver' drv.id %}" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-unlink"></i></a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-users text-indigo-600 mr-2"></i>Справочник «Сотрудники»</h3>
+                        <button onclick="toggleModal('modal-employee', true)" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded font-semibold">Добавить</button>
+                    </div>
+                    <ul class="divide-y divide-slate-100 max-h-[150px] overflow-y-auto text-xs text-slate-700">
+                        {% for emp in employees %}
+                        <li class="py-2">{{ emp.fullname }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="modal-waybill" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 relative">
+            <button onclick="toggleModal('modal-waybill', false)" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-times"></i></button>
+            <h3 class="text-lg font-bold text-slate-800 mb-4">Новый путевой лист</h3>
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_waybill">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Водитель и авто *</label>
+                    {{ wb_form.driver }}
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Время выезда *</label>
+                        {{ wb_form.departure_time }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Время заезда *</label>
+                        {{ wb_form.arrival_time }}
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Начальный километраж *</label>
+                        {{ wb_form.initial_mileage }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Конечный километраж *</label>
+                        {{ wb_form.final_mileage }}
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-semibold">Провести</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function toggleModal(modalId, show) {
+            const modal = document.getElementById(modalId);
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        // Driver mileage chart rendering
+        const driverLabels = [{% for d in driver_stats %}"{{ d.name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+        const driverData = [{% for d in driver_stats %}{{ d.mileage|stringformat:"f" }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        const avgMileage = {{ avg_mileage|stringformat:"f" }};
+
+        const ctxDrivers = document.getElementById('chartDrivers').getContext('2d');
+        new Chart(ctxDrivers, {
+            type: 'bar',
+            data: {
+                labels: driverLabels,
+                datasets: [
+                    {
+                        label: 'Пробег водителя (км)',
+                        data: driverData,
+                        backgroundColor: 'rgba(59, 130, 246, 0.85)',
+                        borderColor: 'rgb(37, 99, 235)',
+                        borderWidth: 1.5,
+                        borderRadius: 6,
+                        order: 2
+                    },
+                    {
+                        label: `Средний пробег (${avgMileage.toFixed(1)} км)`,
+                        data: Array(driverLabels.length).fill(avgMileage),
+                        type: 'line',
+                        borderColor: '#ef4444',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        fill: false,
+                        order: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Cars fuel usage chart rendering
+        const carLabels = [{% for c in car_stats %}"{{ c.brand|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+        const carData = [{% for c in car_stats %}{{ c.fuel|stringformat:"f" }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        const avgFuel = {{ avg_fuel|stringformat:"f" }};
+
+        const ctxCars = document.getElementById('chartCars').getContext('2d');
+        new Chart(ctxCars, {
+            type: 'bar',
+            data: {
+                labels: carLabels,
+                datasets: [
+                    {
+                        label: 'Расход топлива (л)',
+                        data: carData,
+                        backgroundColor: 'rgba(59, 130, 246, 0.85)',
+                        borderColor: 'rgb(37, 99, 235)',
+                        borderWidth: 1.5,
+                        borderRadius: 6,
+                        order: 2
+                    },
+                    {
+                        label: `Средний расход (${avgFuel.toFixed(1)} л)`,
+                        data: Array(carLabels.length).fill(avgFuel),
+                        type: 'line',
+                        borderColor: '#ef4444',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        fill: false,
+                        order: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

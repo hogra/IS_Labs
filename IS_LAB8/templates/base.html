@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Печатные формы{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <header class="no-print bg-indigo-600 text-white shadow-md p-4">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">Django Печатные Формы</h1>
+            <nav class="space-x-4">
+                <a href="{% url 'index' %}" class="hover:underline">Главная</a>
+                <a href="{% url 'materials' %}" class="hover:underline">Материалы</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto flex-grow p-6">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="no-print bg-gray-200 text-center text-sm py-4 border-t mt-8">
+        Разработано на Python + Django + SQLite + Tailwind
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

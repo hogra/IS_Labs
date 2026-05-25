@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Ведомость начисленной зарплаты{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto bg-white p-8 rounded shadow-md print-border">
+    
+    <!-- Интерактивная панель настройки порогов (скрывается при печати) -->
+    <div class="no-print bg-gray-50 p-4 border rounded-lg mb-8">
+        <div class="flex justify-between items-center mb-4 border-b pb-2">
+            <a href="{% url 'index' %}" class="text-indigo-600 hover:underline">&larr; На главную</a>
+            <span class="font-bold text-gray-700">Настройка порогов подсветки</span>
+            <button id="btnPrintPayroll" class="bg-emerald-600 text-white px-4 py-1.5 rounded shadow hover:bg-emerald-700 text-sm">
+                Печать (Ctrl+P)
+            </button>
+        </div>
+        
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Нижний порог</label>
+                <input type="number" name="lower" value="{{ lower_threshold }}" class="w-full p-2 border rounded text-sm focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Верхний порог</label>
+                <input type="number" name="upper" value="{{ upper_threshold }}" class="w-full p-2 border rounded text-sm focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Кратность числу</label>
+                <input type="number" name="multiple_of" value="{{ multiple_of }}" class="w-full p-2 border rounded text-sm focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded text-sm font-semibold">
+                    Применить пороги
+                </button>
+            </div>
+        </form>
+        
+        <!-- Легенда цветов -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4 text-xs font-medium text-center">
+            <div class="p-1 rounded bg-red-100 text-red-800 border border-red-200">Выше {{ upper_threshold }} (Красный)</div>
+            <div class="p-1 rounded bg-amber-100 text-amber-800 border border-amber-200">Ниже {{ lower_threshold }} (Желтый)</div>
+            <div class="p-1 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">Между порогами (Зеленый)</div>
+            <div class="p-1 rounded bg-purple-100 text-purple-800 border border-purple-200">Кратно {{ multiple_of }} (Фиолетовый)</div>
+        </div>
+    </div>
+
+    <!-- Заголовок отчета -->
+    <div class="text-center mb-8">
+        <h2 class="text-2xl font-bold uppercase tracking-wider">Ведомость начисленной заработной платы</h2>
+        <p class="text-gray-500 text-sm mt-1">Документ "Начисление зарплаты" за расчетный период</p>
+    </div>
+
+    <!-- Таблица данных -->
+    <table class="w-full text-left border-collapse border border-gray-300">
+        <thead>
+            <tr class="bg-gray-100">
+                <th class="border border-gray-300 p-3 font-semibold text-sm w-16 text-center">№ п/п</th>
+                <th class="border border-gray-300 p-3 font-semibold text-sm">Сотрудник</th>
+                <th class="border border-gray-300 p-3 font-semibold text-sm text-right w-48">Начислено (руб.)</th>
+                <th class="border border-gray-300 p-3 font-semibold text-sm text-center w-40 no-print">Статус порога</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in formatted_payrolls %}
+            <tr class="{{ p.color_class }}">
+                <td class="border border-gray-300 p-3 text-center text-sm font-mono">{{ p.index }}</td>
+                <td class="border border-gray-300 p-3 text-sm font-medium">{{ p.employee }}</td>
+                <td class="border border-gray-300 p-3 text-sm font-bold font-mono text-right">{{ p.amount }}</td>
+                <td class="border border-gray-300 p-3 text-xs text-center font-semibold no-print">{{ p.label }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="border border-gray-300 p-4 text-center text-gray-500">Данные отсутствуют</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Итоговые подписи документов -->
+    <div class="mt-12 grid grid-cols-2 gap-8 text-sm">
+        <div>
+            <p class="mb-8">Главный бухгалтер: _________________ (ФИО)</p>
+            <p>Подпись: _________________</p>
+        </div>
+        <div class="text-right">
+            <p class="mb-8">Составил расчетчик: _________________ (ФИО)</p>
+            <p>Дата печати: {% now "d.m.Y H:i" %}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
